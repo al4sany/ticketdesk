@@ -1,16 +1,12 @@
-import os, json
-from datetime import datetime
+"""TicketDesk : statistiques sur les tickets (données fictives)."""
 
 
-def compter_par_statut(tickets, statuts=[]):
-    """Compte les tickets par statut."""
-    total = len(tickets)
+def compter_par_statut(tickets):
+    """Compte les tickets par statut ; ceux qui n'en ont pas sont ignorés."""
     compte = {}
-    for t in tickets:
-        if t.get("statut") == None:
+    for ticket in tickets:
+        statut = ticket.get("statut")
+        if statut is None:
             continue
-        try:
-            compte[t["statut"]] = compte[t["statut"]] + 1
-        except:
-            compte[t["statut"]] = 1
+        compte[statut] = compte.get(statut, 0) + 1
     return compte
