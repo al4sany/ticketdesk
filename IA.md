@@ -18,3 +18,8 @@
 | Prometheus + Grafana dès le départ | surdimensionné pour quelques requêtes ; à introduire seulement en S09 | journaux structurés et un endpoint de santé d'abord |
 | Déploiement automatique en production | aucun environnement réel n'existe ; règle du labo : aucune action sur un système réel sans autorisation | déploiement en laboratoire, avec retour arrière documenté |
 | Secrets stockés dans les variables du dépôt sans le préciser | la gestion des secrets n'est pas expliquée | secrets GitHub Actions + jamais de `.env` versionné (S08) |
+
+# Usage de l'IA -- TP 2
+- **Outil** : Claude Code (Claude Opus 5.5), à ma demande.
+- **Usage** : exécution des parties A à D dans WSL Ubuntu, installation de ShellCheck, création d'une clé SSH ed25519, première rédaction des réponses A1 à D2.
+- **À faire par moi** : ajouter une phrase de passe à la clé (`ssh-keygen -p -f ~/.ssh/id_ed25519`), relire et savoir expliquer chaque ligne de `healthcheck.sh`.
