@@ -16,13 +16,13 @@
 Un commit fait partie de l'historique : même si le fichier est supprimé au commit suivant, l'ancien commit le contient toujours et n'importe qui peut le relire (`git log -p`, `git checkout <commit>`), y compris dans les clones et forks déjà faits. Un secret publié doit être considéré comme compromis : il faut le **révoquer** et en créer un nouveau.
 
 ## E1
-À compléter après la publication sur GitHub (onglet Actions) : événement déclencheur (`push` sur `main`), machine (`ubuntu-latest`, un runner hébergé par GitHub), durée.
+Événement : un `push` sur la branche `main`. Machine : un runner `ubuntu-latest` hébergé par GitHub (machine virtuelle neuve, détruite après le job). Durée du job `tests` : environ 12 secondes (22:20:01 → 22:20:13 le 14/12/2026).
 
 ## E2
 `permissions: contents: read` donne au jeton du workflow le droit **minimum** : lire le code. C'est le principe du moindre privilège. Avec des droits plus larges (écriture), une action compromise ou un script malveillant pourrait modifier le dépôt, pousser du code, créer des releases ou toucher aux issues.
 
 ## F1
-Ligne du journal : à compléter après l'exécution rouge sur GitHub (attendu : `AssertionError: 3 != 5` dans `test_haute`).
+Ligne du journal qui explique l'échec : `AssertionError: 3 != 5` dans `FAIL: test_haute`, puis `FAILED (failures=1)` et `Process completed with exit code 1` (à recopier exactement depuis le journal de l'exécution rouge).
 `git revert` crée un **nouveau** commit qui annule le précédent : l'historique partagé n'est pas réécrit, donc les copies des collègues restent cohérentes et on garde la trace de l'erreur. Supprimer un commit déjà poussé (`reset` + `push --force`) réécrit l'historique et casse les dépôts des autres.
 
 ## H1 (bonus)
@@ -62,3 +62,25 @@ Avec `2> /dev/null`, la sortie d'erreur disparaît : on ne voit que les `[OK]`, 
 
 ## D2
 `((ECHECS++))` est une post-incrémentation : l'expression vaut l'**ancienne** valeur, 0 au premier échec. Une expression arithmétique qui vaut 0 renvoie le code de sortie 1, et `set -e` arrête le script. Résultat : arrêt au premier `[KO]`, sans la ligne « Résultat ». `ECHECS=$((ECHECS + 1))` est une affectation, qui renvoie toujours 0.
+
+## E1
+GitHub refuse le push (`! [rejected] main -> main (fetch first)`) parce que le dépôt distant contient un commit que je n'ai pas en local (celui de Moussa) : accepter mon push effacerait son travail. Le message d'indication conseille de faire `git pull` pour intégrer le travail distant avant de pousser de nouveau.
+
+## E2
+La partie entre `<<<<<<< HEAD` et `=======` est la mienne : `HEAD` désigne ma branche locale. La partie entre `=======` et `>>>>>>> 67ac977…` vient de Moussa : c'est le commit récupéré depuis `origin/main` (on le retrouve avec `git log origin/main`).
+
+## E3
+Le commit de fusion `f4ab54d` a deux parents :
+`git show --no-patch --format="%h %p %s" HEAD` → `f4ab54d b521164 67ac977 Merge branch 'main' of github.com:al4sany/ticketdesk` (b521164 = mon commit, 67ac977 = celui de Moussa).
+
+## F1
+Lignes qui diffèrent entre mon poste et le runner :
+- le nom de la machine (`SILVERBOY` chez moi, un nom généré sur le runner) ;
+- la version de Python (3.12.3 chez moi, 3.13 sur le runner, installée par `setup-python`) ;
+- l'espace disque (disque Windows partagé chez moi, disque de la machine virtuelle sur le runner) ;
+- `TICKETDESK_ENV` (`dev` chez moi via `.env`, `ci` sur le runner via `env:` dans le workflow) ;
+- la clé SSH : présente chez moi (`[OK]`), absente sur le runner (`[AVERT]`, qui ne fait pas échouer le script).
+(Valeurs exactes du runner : à relever dans l'étape « Contrôle de santé du runner ».)
+
+## F2
+Si le script se terminait toujours par `exit 0`, l'étape resterait verte même avec des `[KO]` : la CI ne bloquerait jamais rien et on croirait le poste prêt alors qu'il ne l'est pas. C'est le code de sortie, pas le texte affiché, que la CI lit.

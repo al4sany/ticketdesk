@@ -23,3 +23,22 @@
 - **Outil** : Claude Code (Claude Opus 5.5), à ma demande.
 - **Usage** : exécution des parties A à D dans WSL Ubuntu, installation de ShellCheck, création d'une clé SSH ed25519, première rédaction des réponses A1 à D2.
 - **À faire par moi** : ajouter une phrase de passe à la clé (`ssh-keygen -p -f ~/.ssh/id_ed25519`), relire et savoir expliquer chaque ligne de `healthcheck.sh`.
+
+## TP 2 · Relecture de rapport.sh
+Outil : Claude Code (Claude Opus 5.5). Prompt : « Relis ce script Bash. Liste ses problèmes de robustesse et de sécurité, du plus grave au moins grave, et propose une version corrigée. »
+
+Observation sans IA d'abord : avec `app`, le rapport est écrit **dans `app/`** (fichier non suivi) ; sans argument, `cd` sans paramètre part dans `~` et le rapport y est écrit ; avec `/tmp/mon dossier`, `cd: can't cd to /tmp/mon` ; dans tous les cas le code de sortie est **0** malgré les erreurs, et `[: 2: unexpected operator` s'affiche.
+
+| Suggestion de l'IA | Test effectué | Avant | Après | Gardée ? |
+|---|---|---|---|---|
+| Retirer `API_TOKEN` du script (secret en dur) | `grep API_TOKEN scripts/rapport.sh` | jeton présent | absent ; un vrai jeton irait dans `.env` (ignoré) ou dans les secrets GitHub Actions | oui |
+| Vérifier l'argument et renvoyer 2 sinon | `./scripts/rapport.sh; echo $?` | rapport écrit dans `~`, code 0 | `Usage : …`, code 2 | oui |
+| Vérifier que le dossier existe | `./scripts/rapport.sh nexistepas` | `can't cd`, code 0 | `Erreur : dossier introuvable`, code 1 | oui |
+| Mettre les variables entre guillemets | `./scripts/rapport.sh "/tmp/mon dossier"` | `cd: can't cd to /tmp/mon` | `tickets.py : 11 lignes` | oui |
+| Boucler sur `*.py` au lieu de `$(ls *.py)` | ShellCheck SC2045 | `ls: cannot access '*.py'` | aucun message, dossier sans `.py` géré | oui |
+| `#!/usr/bin/env bash` + `[[ … ]]` au lieu de `sh` + `==` | lancer avec un dépôt modifié | `[: 2: unexpected operator` (dash ne connaît pas `==`) | plus d'erreur | oui |
+| `set -euo pipefail` | dossier inexistant | le script continue après l'échec de `cd` | arrêt immédiat | oui |
+| Ignorer les rapports générés (`rapport-*.txt` dans `.gitignore`) | `git status --short` après exécution | `?? app/rapport-2026-12-14.txt` | plus rien | oui |
+| Masquer l'erreur Git avec `git status --porcelain 2> /dev/null` | dossier `/tmp/vide` (pas un dépôt) | — | affichait **« Dépôt propre »** : faux | **non** |
+
+Suggestion contestée : `2> /dev/null` sur `git status` cachait l'erreur `not a git repository` ; la sortie vide était alors prise pour « dépôt propre ». Remplacée par un test `git rev-parse --is-inside-work-tree` qui affiche « Pas un dépôt Git ». De même, ShellCheck (SC2034) propose d'`export`er `API_TOKEN` : ce serait pire, car le jeton passerait à tous les processus enfants ; la bonne réponse est de le sortir du script.
