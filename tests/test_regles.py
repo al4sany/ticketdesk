@@ -33,6 +33,16 @@ class TestValiderTitre(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     valider_titre("a" * longueur)
 
+    def test_limites_litterales_de_la_specification(self):
+        # Valeurs recopiées du README : si le code change TITRE_MAX, ce test le voit
+        for longueur, accepte in ((4, False), (5, True), (80, True), (81, False)):
+            with self.subTest(longueur=longueur):
+                if accepte:
+                    self.assertEqual(len(valider_titre("a" * longueur)), longueur)
+                else:
+                    with self.assertRaises(ValueError):
+                        valider_titre("a" * longueur)
+
     def test_longueur_comptee_apres_nettoyage(self):
         with self.assertRaises(ValueError):
             valider_titre("   HS!   ")
@@ -88,6 +98,28 @@ class TestChangerStatut(unittest.TestCase):
                 ticket = {**self.ticket, "statut": depart}
                 with self.assertRaisesRegex(ValueError, "Transition interdite"):
                     changer_statut(ticket, arrivee)
+
+    def test_table_complete_des_transitions(self):
+        # Spécification : ouvert -> en_cours, ferme · en_cours -> ouvert, resolu ·
+        # resolu -> en_cours, ferme · ferme : définitif
+        permises = {
+            ("ouvert", "en_cours"),
+            ("ouvert", "ferme"),
+            ("en_cours", "ouvert"),
+            ("en_cours", "resolu"),
+            ("resolu", "en_cours"),
+            ("resolu", "ferme"),
+        }
+        statuts = ("ouvert", "en_cours", "resolu", "ferme")
+        for depart in statuts:
+            for arrivee in (*statuts, "inconnu"):
+                with self.subTest(depart=depart, arrivee=arrivee):
+                    ticket = {**self.ticket, "statut": depart}
+                    if (depart, arrivee) in permises:
+                        self.assertEqual(changer_statut(ticket, arrivee)["statut"], arrivee)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "Transition interdite"):
+                            changer_statut(ticket, arrivee)
 
 
 class TestEstEnRetard(unittest.TestCase):
