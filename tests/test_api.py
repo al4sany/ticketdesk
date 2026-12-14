@@ -62,6 +62,20 @@ class TestApi(unittest.TestCase):
         self.assertIn("titre", corps["erreur"])
         self.assertEqual(api.TICKETS, [])
 
+    def test_corps_invalide(self):
+        for corps in (b"pas du json", b"[1, 2]"):
+            with self.subTest(corps=corps):
+                code, reponse = self.appeler("POST", "/tickets", corps)
+                self.assertEqual(code, 400)
+                self.assertIn("erreur", reponse)
+
+    def test_routes_inconnues(self):
+        for methode, chemin, corps in (("GET", "/inconnue", None), ("POST", "/health", b"{}")):
+            with self.subTest(methode=methode, chemin=chemin):
+                code, reponse = self.appeler(methode, chemin, corps)
+                self.assertEqual(code, 404)
+                self.assertEqual(reponse, {"erreur": "Route inconnue"})
+
 
 if __name__ == "__main__":
     unittest.main()
