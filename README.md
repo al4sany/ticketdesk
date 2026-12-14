@@ -1,6 +1,6 @@
 # TicketDesk
 
-API de suivi des incidents techniques (projet pédagogique, données fictives).
+API REST de suivi des incidents techniques (projet pédagogique, données fictives).
 
 ## Lancer les tests
 
