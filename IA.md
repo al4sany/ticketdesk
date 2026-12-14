@@ -42,3 +42,25 @@ Observation sans IA d'abord : avec `app`, le rapport est écrit **dans `app/`** 
 | Masquer l'erreur Git avec `git status --porcelain 2> /dev/null` | dossier `/tmp/vide` (pas un dépôt) | — | affichait **« Dépôt propre »** : faux | **non** |
 
 Suggestion contestée : `2> /dev/null` sur `git status` cachait l'erreur `not a git repository` ; la sortie vide était alors prise pour « dépôt propre ». Remplacée par un test `git rev-parse --is-inside-work-tree` qui affiche « Pas un dépôt Git ». De même, ShellCheck (SC2034) propose d'`export`er `API_TOKEN` : ce serait pire, car le jeton passerait à tous les processus enfants ; la bonne réponse est de le sortir du script.
+
+# Usage de l'IA -- TP 3
+- **Outil** : Claude Code (Claude Opus 5.5), à ma demande : parties 0 à H réalisées par l'agent dans WSL, puis expliquées.
+
+## TP 3 · Tests proposés par l'IA
+Outil : Claude Code (Claude Opus 5.5). Prompt : « Écris des tests unittest pour `valider_titre`, `changer_statut` et `est_en_retard` », avec le code de `app/tickets.py`, sans la spécification.
+**Limite honnête** : l'agent qui a écrit ces tests avait déjà lu la spécification ; il a écrit des tests « comme si » il ne l'avait pas. À refaire avec une IA neuve (nouvelle conversation) pour un vrai test à l'aveugle.
+
+| Test proposé | Limite visée ? | Reproductible ? | Conforme à la spécification ? | Gardé ? |
+|---|---|---|---|---|
+| `test_titre_valide` | non | oui | oui | oui (fichier candidat) |
+| `test_espaces_superflus` | non | oui | oui | oui |
+| `test_titre_trop_court` / `trop_long` | oui, mais via `TITRE_MIN - 1` / `TITRE_MAX + 1` (constantes du code) | oui | oui, mais suit le code si la constante change | oui |
+| `test_titre_non_chaine` | non | oui | oui | oui |
+| `test_toutes_les_transitions_valides` | non | oui | non : relit `TRANSITIONS` dans le code, donc valide aussi une transition ajoutée par erreur | oui, mais ne prouve rien |
+| `test_transition_invalide`, `test_ferme_est_definitif` | non | oui | oui | oui |
+| `test_ticket_recent`, `test_ticket_en_retard` | non | **non** : `datetime.now()` | oui | oui (à réécrire avec une date fixe) |
+| `test_a_echeance` | oui | oui | **non** : attendait « en retard » pile à l'échéance | corrigé (`assertFalse`) |
+
+Score de mutation : IA **3/8** · ma suite avant **6/8** · ma suite après **8/8**
+
+Test contesté : `test_a_echeance` affirmait qu'un ticket critique est en retard exactement 2 h après son ouverture. La spécification dit « en retard strictement après l'échéance ». Le test échouait contre le code ; j'ai relu le README, c'est le test qui avait tort : je l'ai corrigé avec un commentaire, sans toucher au code. Gardé tel quel, il aurait poussé à « corriger » le code en `>=` et créé le mutant M4.
