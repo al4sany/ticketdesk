@@ -10,6 +10,9 @@ class TestPriorite(unittest.TestCase):
     def test_casse_et_espaces(self):
         self.assertEqual(niveau_priorite("  Normale "), 2)
 
+    def test_critique(self):
+        self.assertEqual(niveau_priorite("Critique"), 4)
+
     def test_inconnue(self):
         with self.assertRaises(ValueError):
             niveau_priorite("urgente")
