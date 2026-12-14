@@ -16,5 +16,11 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
+      - name: Analyser les scripts Bash
+        run: shellcheck scripts/*.sh
+      - name: Contrôle de santé du runner
+        env:
+          TICKETDESK_ENV: ci
+        run: ./scripts/healthcheck.sh
       - name: Lancer les tests
         run: python -m unittest discover -s tests -v
