@@ -22,7 +22,7 @@ Un commit fait partie de l'historique : même si le fichier est supprimé au com
 `permissions: contents: read` donne au jeton du workflow le droit **minimum** : lire le code. C'est le principe du moindre privilège. Avec des droits plus larges (écriture), une action compromise ou un script malveillant pourrait modifier le dépôt, pousser du code, créer des releases ou toucher aux issues.
 
 ## F1
-Ligne du journal qui explique l'échec : `AssertionError: 3 != 5` dans `FAIL: test_haute`, puis `FAILED (failures=1)` et `Process completed with exit code 1` (à recopier exactement depuis le journal de l'exécution rouge).
+Ligne du journal qui explique l'échec : `AssertionError: 3 != 5` dans `FAIL: test_haute`, puis `FAILED (failures=1)` et `Process completed with exit code 1` (capture `captures/2-rouge.png`).
 `git revert` crée un **nouveau** commit qui annule le précédent : l'historique partagé n'est pas réécrit, donc les copies des collègues restent cohérentes et on garde la trace de l'erreur. Supprimer un commit déjà poussé (`reset` + `push --force`) réécrit l'historique et casse les dépôts des autres.
 
 ## H1 (bonus)
@@ -75,12 +75,12 @@ Le commit de fusion `f4ab54d` a deux parents :
 
 ## F1
 Lignes qui diffèrent entre mon poste et le runner :
-- le nom de la machine (`SILVERBOY` chez moi, un nom généré sur le runner) ;
-- la version de Python (3.12.3 chez moi, 3.13 sur le runner, installée par `setup-python`) ;
-- l'espace disque (disque Windows partagé chez moi, disque de la machine virtuelle sur le runner) ;
+- le nom de la machine (`SILVERBOY` chez moi, `ip-10-0-141-52` sur le runner, un nom généré) ;
+- la version de Python (3.12.3 chez moi, 3.13.18 sur le runner, installée par `setup-python`) ;
+- l'espace disque (976 563 Mo libres chez moi, taille du disque virtuel de WSL ; 92 352 Mo sur le runner) ;
 - `TICKETDESK_ENV` (`dev` chez moi via `.env`, `ci` sur le runner via `env:` dans le workflow) ;
 - la clé SSH : présente chez moi (`[OK]`), absente sur le runner (`[AVERT]`, qui ne fait pas échouer le script).
-(Valeurs exactes du runner : à relever dans l'étape « Contrôle de santé du runner ».)
+(Capture : `captures/4-healthcheck-ci.png`.)
 
 ## F2
 Si le script se terminait toujours par `exit 0`, l'étape resterait verte même avec des `[KO]` : la CI ne bloquerait jamais rien et on croirait le poste prêt alors qu'il ne l'est pas. C'est le code de sortie, pas le texte affiché, que la CI lit.
@@ -100,7 +100,7 @@ Pour éviter les effets de bord : l'appelant garde son ticket intact, et un tick
 Non : `127.0.0.1` est l'adresse de boucle locale, seules les requêtes venant de la machine elle-même arrivent. C'est prudent pour une API sans authentification ni chiffrement. Dans un conteneur (séance 04), `127.0.0.1` désigne le conteneur lui-même : l'hôte ne pourrait pas joindre l'API, il faudra écouter sur `0.0.0.0` et publier le port.
 
 ## B1
-Classes d'équivalence de `valider_titre` : titre valide (5 à 80 caractères après nettoyage), trop court, trop long, non-chaîne (`None`, `42`, liste), titre qui n'est valide qu'avant nettoyage (`"   HS!   "`). Valeurs limites testées : 0, 4, 5, 80, 81. On teste 4 **et** 5 parce que les bugs se cachent aux frontières : un `<` à la place de `<=` accepte 5 ou refuse 4 de travers ; tester seulement 5 ne dirait pas de quel côté est la frontière.
+Classes d'équivalence de `valider_titre` : titre valide (5 à 80 caractères après nettoyage), trop court, trop long, non-chaîne (`None`, `42`, liste), titre qui n'est valide qu'avant nettoyage (`"   HS!   "`). Valeurs limites testées : 0, 4, 5, 80, 81. On teste 4 **et** 5 parce que les bugs se cachent aux frontières : avec `<` à la place de `<=`, 5 serait refusé à tort ; avec un minimum fixé à 4 par erreur, 4 serait accepté à tort. Tester seulement 5 ne verrait que le premier bug.
 
 ## B2
 En remplaçant `TITRE_MIN - 1` par `TITRE_MIN`, la sortie indique `FAIL: test_longueurs_limites_refusees … (longueur=5)` : `subTest` nomme le cas exact qui échoue et **continue** les autres cas. Une simple boucle s'arrêterait au premier échec, sans dire quelle valeur l'a provoqué.
@@ -118,7 +118,7 @@ Le port 0 demande au système un port **libre** : pas de conflit avec une API d�
 Sans `trap … EXIT`, si `curl` échouait, `set -e` arrêterait le script mais l'API resterait lancée en arrière-plan : le port 8000 resterait occupé et le smoke test suivant échouerait. On vérifie le contenu parce qu'un code 200 ne prouve pas que l'application va bien : l'échec provoqué (`"degrade"`) répondait 200 et le script a bien renvoyé 1.
 
 ## D1
-Manquaient dans `app/api.py` : ligne 30 (POST sur une autre route que `/tickets` → 404), lignes 34-35 (le corps JSON n'est pas un objet → 400 « Le corps doit être un objet JSON »), ligne 40 (le corps n'est pas du JSON → 400) ; plus `app/stats.py` entier. Total 77 %, sous le seuil : `coverage report` a renvoyé le code 2.
+Manquaient dans `app/api.py` : ligne 30 (GET sur une route inconnue → 404), lignes 34-35 (POST sur une autre route que `/tickets` → 404), ligne 40 (le corps est du JSON valide mais pas un objet → 400 « Le corps doit être un objet JSON ») ; plus `app/stats.py` entier. Total 77 %, sous le seuil : `coverage report` a renvoyé le code 2.
 
 ## D2
 Parce qu'aucun test n'importait `app/stats.py` : son code n'a jamais été exécuté. Un test ne peut pas échouer sur du code qu'il ne lance pas. Ne pas avoir d'échec ne veut pas dire que c'est testé.
@@ -139,13 +139,13 @@ Parce que les tests sont le filet de sécurité du nettoyage : écrits **avant**
 L'étape « Lint et formatage » échoue (`ruff format --check` signale le fichier, `ruff check` signale E722 directement sur la ligne de la PR grâce à `--output-format=github`), le job `tests` passe au rouge et, avec la protection de `main`, la fusion est bloquée.
 
 ## F1
-À compléter après l'ouverture de la PR (onglet Checks) : liste des étapes et la plus longue (sans doute « Installer les outils de qualité », qui télécharge Ruff et coverage). La CI tourne sur la PR grâce à l'événement `pull_request:` du workflow, indépendant de `push: branches: [main]`.
+Étapes du job `tests` (9 s) : checkout, setup-python, Installer les outils de qualité, Analyser les scripts Bash, Contrôle de santé du runner, Lint et formatage, Tests et couverture, Smoke test de l'API. La plus longue est « Installer les outils de qualité » (3 s), qui télécharge Ruff et coverage. La CI tourne sur la PR grâce à l'événement `pull_request:` du workflow, indépendant de `push: branches: [main]`.
 
 ## F2
 Pour que la CI tourne à chaque push et que le relecteur voie le travail avancer : les problèmes sont détectés tôt, et la discussion commence avant que tout soit figé.
 
 ## G1
-`maintenant - ouvert_le` donne `timedelta(days=4)`. Un `timedelta` se stocke en `days`, `seconds` (0 à 86 399) et `microseconds` : `.days = 4`, `.seconds = 0`, `.total_seconds() = 345600.0`. Le code comparait `.seconds` (0) à 72 × 3600 : les jours entiers étaient ignorés, donc un ticket n'était jamais en retard au-delà de 24 h.
+`maintenant - ouvert_le` donne `timedelta(days=4)`. Un `timedelta` se stocke en `days`, `seconds` (0 à 86 399) et `microseconds` : `.days = 4`, `.seconds = 0`, `.total_seconds() = 345600.0`. Le code comparait `.seconds` (0) à 72 × 3600 : les jours entiers étaient ignorés. Comme `.seconds` ne dépasse jamais 86 399 (moins de 24 h), un ticket `basse` (72 h) ou `normale` (24 h) ne pouvait **jamais** être en retard, et un ticket `haute` ou `critique` « redevenait » à l'heure au début de chaque nouveau jour écoulé.
 
 ## G2
 Tous les tests de la partie B portaient sur un ticket critique et des durées **inférieures à un jour** (1 h 59, 2 h, 2 h 00 min 01 s) : pour elles, `.seconds` est égal à la durée totale. La couverture de 100 % dit que chaque ligne a été exécutée, pas que tous les cas ont été vérifiés. Classe d'équivalence manquante : les durées **d'un jour ou plus**.

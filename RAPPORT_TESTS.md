@@ -9,7 +9,7 @@ Date : 14/12/2026 · Commit testé : `eb805cb` (branche `feature/qualite-tests`)
 | unittest (tests/) | 31    | OK       | 0,5 s |
 | smoke.sh          | 1     | OK       | 0,6 s |
 
-Détail : `test_tickets` 4 (TP 1) · `test_regles` 21 · `test_api` 5 · `test_stats` 3. Les 11 tests de `tests/ia_candidats.py` sont lancés à la main (pas par la CI).
+Détail : `test_tickets` 4 (TP 1) · `test_regles` 19 · `test_api` 5 · `test_stats` 3. Les 11 tests de `tests/ia_candidats.py` sont lancés à la main (pas par la CI).
 
 ## Couverture
 
